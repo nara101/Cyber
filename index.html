@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Range</title>
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-inner">
+    <div class="boot-mark">CYBER<span>RANGE</span></div>
+    <div class="boot-msg" id="boot-msg">Loading curriculum…</div>
+  </div>
+</div>
+
+<div id="shell" class="shell" hidden>
+  <aside class="nav" id="nav">
+    <div class="nav-head">
+      <div class="brand">CYBER<span>RANGE</span></div>
+      <button class="icon-btn" id="nav-close" aria-label="Close navigation">&times;</button>
+    </div>
+    <div class="nav-progress">
+      <div class="xp-row">
+        <span class="xp-val" id="xp-val">0</span>
+        <span class="xp-label">XP</span>
+      </div>
+      <div class="bar"><div class="bar-fill" id="overall-bar"></div></div>
+      <div class="muted small" id="overall-text">0 of 52 modules</div>
+    </div>
+    <nav class="nav-links" id="nav-links"></nav>
+    <div class="nav-foot">
+      <button class="btn ghost small" id="btn-export">Export progress</button>
+      <button class="btn ghost small" id="btn-import">Import</button>
+      <div class="muted tiny" id="sync-state">local only</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="nav-open" aria-label="Open navigation">&#9776;</button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="btn-theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </header>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+<input type="file" id="file-input" accept="application/json" hidden>
+
+<script type="module" src="app/main.js"></script>
+<noscript><p style="padding:2rem;font-family:sans-serif">This site needs JavaScript.</p></noscript>
+</body>
+</html>

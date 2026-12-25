@@ -1,0 +1,110 @@
+# Cyber Range
+
+Kurikulum keamanan siber 52 modul dengan kuis bernilai, CTF, simulasi insiden
+bertekanan waktu, simulator ujian Security+, dan antrean pengulangan berjeda
+(spaced repetition). Seluruhnya static site — tanpa build step, tanpa backend,
+tanpa dependency.
+
+## Jalankan secara lokal
+
+Modul ES (`<script type="module">`) tidak bisa dibuka lewat `file://`. Harus
+lewat HTTP server:
+
+```bash
+python3 -m http.server 8080
+```
+
+Lalu buka `http://localhost:8080`.
+
+Alternatif tanpa Python:
+
+```bash
+npx --yes serve -l 8080 .
+```
+
+## Struktur
+
+```
+index.html              shell — boot screen, sidebar, topbar, <main>
+app/
+  main.js               router, semua view, boot sequence
+  store.js              progress store: localStorage + sync opsional
+  quiz.js               mesin soal: mcq, multi, order, fill
+  scenario.js           mesin simulasi insiden: clock, meter, rubric
+  util.js               helper DOM, sha256, shuffle, toast
+  styles.css            satu stylesheet, tema terang dan gelap
+content/
+  catalog.js            daftar 52 modul + 4 fase + lazy loaders
+  m01.js … m52.js       satu file per modul: lessons, quiz, practical
+  ctf.js                tantangan CTF (flag disimpan sebagai SHA-256)
+  exam-secplus.js       bank soal Security+ SY0-801 + bobot domain
+  scenarios.js          simulasi insiden
+.github/workflows/      deploy GitHub Pages dari branch main
+```
+
+## Kurikulum
+
+| Fase | Fokus | Modul | Perkiraan jam |
+|---|---|---|---|
+| 1 | Fundamentals | 1–12 | 100–140 |
+| 2 | Application & offensive security | 13–28 | 180–260 |
+| 3 | Defensive security & SOC | 29–42 | 150–220 |
+| 4 | AI & cloud security | 43–52 | 60–90 |
+
+Tiap modul berisi 3–4 pelajaran, kuis bernilai dengan ambang kelulusan, dan
+satu latihan praktik. Jawaban salah masuk ke antrean review dengan interval
+yang melebar (1 hari → ×2.2 → maksimum 60 hari).
+
+## Progress
+
+Progress disimpan di `localStorage` dengan kunci `cyberrange.progress.v1`.
+Tombol **Export progress** menulis file JSON; **Import** memuatnya kembali —
+itulah cara memindahkan progress antar-browser atau antar-perangkat.
+
+Kalau halaman dijalankan di dalam runtime Claude Artifacts, `store.js` juga
+menyinkronkan ke penyimpanan durabel akun. Di luar runtime itu (GitHub Pages,
+server lokal) sinkronisasi tidak aktif dan indikator sidebar menampilkan
+`saved in this browser only`. Tidak ada data yang dikirim ke mana pun.
+
+## Menambah atau mengubah materi
+
+Satu modul = satu file di `content/`. Bentuknya:
+
+```js
+export default {
+  id: 'm07', title: '…', intro: '…',
+  lessons: [{ id: 'l1', title: '…', html: `…` }],
+  quiz: { passMark: 80, questions: [ /* mcq | multi | order | fill */ ] },
+  practical: { title: '…', html: `…` }
+};
+```
+
+Daftarkan di `content/catalog.js` pada `modules` (metadata) dan `loaders`
+(import dinamis). Tipe soal didokumentasikan di bagian atas `app/quiz.js`.
+
+Flag CTF disimpan sebagai SHA-256 supaya tidak langsung terbaca dari
+source — itu perlindungan spoiler, bukan kontrol keamanan. Untuk menghitung
+hash flag baru:
+
+```bash
+printf '%s' 'FLAG{contoh}' | sha256sum
+```
+
+## Batas etis
+
+Semua target di sini disediakan oleh situs ini sendiri atau dijalankan sendiri
+oleh pembelajar. Memindai, menguji, atau menyerang sistem yang tidak Anda miliki
+dan tidak Anda punya izin tertulis untuk diuji adalah tindak pidana di sebagian
+besar yurisdiksi, termasuk ketika tidak ada kerusakan yang timbul. Tidak ada
+bagian dari materi ini yang meminta Anda melewati batas itu.
+
+## Catatan sertifikasi
+
+Materi dipetakan ke blueprint CompTIA Security+ SY0-801. Tanggal rilis dan
+pensiun versi ujian berubah — verifikasi langsung ke CompTIA sebelum membayar
+apa pun. Situs ini tidak berafiliasi dengan CompTIA, dan soal-soalnya ditulis
+sendiri, bukan item ujian asli.
+
+## Lisensi
+
+MIT. Lihat `LICENSE`.
