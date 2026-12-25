@@ -140,9 +140,9 @@ async function viewDashboard() {
 
   view.append(h('h2', { style: 'margin-top:2rem', text: 'Practice' }));
   view.append(h('div', { class: 'grid c2' },
-    tile('Incident simulations', 'A clock, a rising consequence meter, and no undo. Containment decisions under time pressure.', '#/sim'),
-    tile('CTF challenges', 'Eight challenges across crypto, web, forensics and recon. Hints cost points.', '#/ctf'),
-    tile('Exam simulators', 'Security+ SY0-801 practice under exam conditions, scored by domain.', '#/exam'),
+    tile('Incident simulations', 'Three scenarios with a running clock, a rising consequence meter and no undo.', '#/sim'),
+    tile('CTF challenges', 'Sixteen challenges across crypto, web, forensics and recon, solvable in the browser. Hints cost points.', '#/ctf'),
+    tile('Exam simulators', 'Security+ SY0-801 practice under exam conditions, drawn from an 80-question bank and scored by domain.', '#/exam'),
     tile('Review queue', 'Spaced repetition over every question you have missed.', '#/review')
   ));
 
@@ -285,7 +285,7 @@ async function viewCtfList() {
   const { challenges } = await loadCtf();
   clear(view);
   view.append(h('h1', { text: 'Capture the flag' }));
-  view.append(h('p', { class: 'muted', text: 'Every flag is FLAG{...}. Hints cost 20% of the challenge value each. Everything here is solvable in your browser with no tools beyond a text editor and a console.' }));
+  view.append(h('p', { class: 'muted', text: 'Every flag is FLAG{...}. Hints cost 20% of the challenge value each. Everything here is solvable in your browser with no tools beyond a text editor and a console, and each challenge names the module it draws on.' }));
   const total = challenges.reduce((a, c) => a + c.points, 0);
   const earned = challenges.reduce((a, c) => a + store.ctfState(c.id).points, 0);
   view.append(h('p', { class: 'small' }, h('span', { class: 'pill accent', text: `${earned} / ${total} points` })));
@@ -447,12 +447,37 @@ async function viewExamList() {
   ));
 }
 
+/* Draw a question set that follows the blueprint's domain weights, so each
+   attempt is a different sample of the bank rather than the whole of it. */
+function sampleByDomain(questions, exam, seed) {
+  const total = exam.questionCount || questions.length;
+  const byDomain = {};
+  questions.forEach(q => { (byDomain[q.domain] = byDomain[q.domain] || []).push(q); });
+
+  const picked = [];
+  const quotas = exam.domains.map(d => {
+    const pool = byDomain[d.id] || [];
+    return { id: d.id, pool: shuffle(pool, seed + d.id.charCodeAt(1)), want: Math.round(total * (d.weight / 100)) };
+  });
+
+  quotas.forEach(q => { picked.push(...q.pool.slice(0, Math.min(q.want, q.pool.length))); });
+
+  // Rounding and small pools can leave the set short or long; top up from
+  // whatever remains and then trim, so the count always matches the blueprint.
+  if (picked.length < total) {
+    const chosen = new Set(picked.map(q => q.id));
+    const rest = shuffle(questions.filter(q => !chosen.has(q.id)), seed + 17);
+    picked.push(...rest.slice(0, total - picked.length));
+  }
+  return shuffle(picked.slice(0, total), seed + 29);
+}
+
 async function viewExamRun(mode) {
   const { exam, questions } = await loadExam();
   setCrumbs('Exam', exam.name, mode === 'timed' ? 'timed' : 'practice');
   const timed = mode === 'timed';
   const seed = Date.now() % 100000;
-  const picked = shuffle(questions, seed);
+  const picked = sampleByDomain(questions, exam, seed);
   clear(view);
   view.classList.add('wide');
 
@@ -595,8 +620,19 @@ async function viewSimList() {
   ));
 }
 
+let stopSim = null;
+
+/* A simulation renders over the whole page, so it must be torn down when the
+   user navigates away — otherwise its panel stays attached to the body and
+   covers whatever they navigated to. */
+function endSim() {
+  if (stopSim) { const fn = stopSim; stopSim = null; fn(); }
+}
+
 async function startSim(s) {
-  const stop = runScenario(s, document.body, (report, again) => {
+  endSim();
+  stopSim = runScenario(s, document.body, (report, again) => {
+    stopSim = null;
     store.recordScenario(s.id, report);
     renderProgress();
     if (again) startSim(s); else viewSimList();
@@ -662,6 +698,7 @@ async function viewReview() {
 /* ---------------- router ---------------- */
 
 function route() {
+  if (!/^#\/sim/.test(location.hash || '')) endSim();
   view.classList.remove('wide');
   window.scrollTo(0, 0);
   const parts = (location.hash || '#/').replace(/^#\//, '').split('/').filter(Boolean);

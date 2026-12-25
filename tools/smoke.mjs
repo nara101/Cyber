@@ -1,4 +1,8 @@
-import pw from 'playwright'; // resolve from wherever playwright is installed
+#!/usr/bin/env node
+// End-to-end smoke test. Serve the site first (python3 -m http.server 8080),
+// then: node tools/smoke.mjs
+// Exits non-zero on any console error, failed request or failed assertion.
+import pw from 'playwright';
 const { chromium } = pw;
 
 const BASE = 'http://localhost:8080';
@@ -99,6 +103,7 @@ await page.goto(`${BASE}/#/ctf`, { waitUntil: 'load' });
 await page.waitForSelector('.tile', { timeout: 5000 });
 const chals = await page.$$eval('.tile', els => els.length);
 note('ctf challenges listed: ' + chals);
+if (chals < 16) errors.push(`expected 16 ctf challenges, got ${chals}`);
 
 await page.goto(`${BASE}/#/ctf/c01`, { waitUntil: 'load' });
 await page.waitForSelector('.flag-in', { timeout: 5000 });
@@ -109,6 +114,18 @@ const flagMsg = await page.textContent('.flag-msg');
 note('c01 flag submit: ' + flagMsg.slice(0, 60));
 if (!/Correct/.test(flagMsg)) errors.push('c01 known flag was rejected: ' + flagMsg);
 
+// new challenges: verify two known flags
+for (const [cid, flag] of [['c09','FLAG{jwt_payload_is_not_encrypted}'], ['c12','FLAG{beacon_300s}']]) {
+  await page.goto(`${BASE}/#/ctf/${cid}`, { waitUntil: 'load' });
+  await page.waitForSelector('.flag-in', { timeout: 5000 });
+  await page.fill('.flag-in', flag);
+  await page.click('button:has-text("Submit flag")');
+  await page.waitForTimeout(500);
+  const m = await page.textContent('.flag-msg');
+  note(`${cid} flag: ` + m.slice(0, 40));
+  if (!/Correct/.test(m)) errors.push(`${cid} known flag rejected`);
+}
+
 // ---- exam ----
 await page.goto(`${BASE}/#/exam`, { waitUntil: 'load' });
 await page.waitForSelector('table', { timeout: 5000 });
@@ -117,6 +134,7 @@ await page.goto(`${BASE}/#/exam/run/practice`, { waitUntil: 'load' });
 await page.waitForSelector('.qmap', { timeout: 8000 });
 const mapped = await page.$$eval('.qmap button', els => els.length);
 note('exam questions in map: ' + mapped);
+if (mapped !== 40) errors.push(`exam should present 40 questions, presented ${mapped}`);
 await page.click('.qmap button:nth-child(1)');
 await page.waitForSelector('.q', { timeout: 5000 });
 const firstOpt = await page.$('.opt');
@@ -128,16 +146,33 @@ note('exam finished, scaled score: ' + await page.textContent('.score-num'));
 // ---- simulation ----
 await page.goto(`${BASE}/#/sim`, { waitUntil: 'load' });
 await page.waitForSelector('.card', { timeout: 5000 });
-await page.click('button:has-text("Begin")');
-await page.waitForSelector('.sim', { timeout: 5000 });
-note('simulation started');
-const actions = await page.$$eval('.act', els => els.length);
-note('simulation actions: ' + actions);
-await page.click('.act:not([disabled])');
-await page.waitForTimeout(400);
-await page.click('button:has-text("Abandon run")');
-await page.waitForSelector('.score-ring', { timeout: 5000 });
-note('simulation after-action review rendered');
+const simCards = await page.$$eval('.card h3', els => els.map(e => e.textContent));
+note('simulations listed: ' + simCards.length + ' -> ' + simCards.join(' | '));
+if (simCards.length < 3) errors.push(`expected 3 simulations, got ${simCards.length}`);
+for (let i = 0; i < simCards.length; i++) {
+  await page.goto(`${BASE}/#/sim`, { waitUntil: 'load' });
+  await page.reload({ waitUntil: 'load' });   // full reload: a hash-only goto does not re-route
+  await page.waitForSelector('.card', { timeout: 5000 });
+  const buttons = await page.$$('.btn-row .btn');
+  await buttons[i].click();
+  await page.waitForSelector('.sim', { timeout: 5000 });
+  const acts = await page.$$eval('.act', els => els.length);
+  // click up to three available actions to exercise run() paths
+  for (let k = 0; k < 3; k++) {
+    if (await page.$('.score-ring')) break;          // run already finished
+    const a = await page.$('.act:not([disabled])');
+    if (!a) break;
+    await a.click({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  if (!(await page.$('.score-ring'))) {
+    await page.click('button:has-text("Abandon run")', { timeout: 4000 });
+  }
+  await page.waitForSelector('.score-ring', { timeout: 6000 });
+  const axes = await page.$$eval('tbody tr', els => els.length);
+  note(`  sim ${i + 1} (${simCards[i]}): ${acts} actions, rubric axes ${axes}, ` + (await page.textContent('.score-num')));
+  if (axes < 4) errors.push(`sim ${simCards[i]} produced only ${axes} rubric axes`);
+}
 
 // ---- review queue ----
 await page.goto(`${BASE}/#/review`, { waitUntil: 'load' });

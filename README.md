@@ -1,9 +1,9 @@
 # Cyber Range
 
-Kurikulum keamanan siber 52 modul dengan kuis bernilai, CTF, simulasi insiden
-bertekanan waktu, simulator ujian Security+, dan antrean pengulangan berjeda
-(spaced repetition). Seluruhnya static site — tanpa build step, tanpa backend,
-tanpa dependency.
+Kurikulum keamanan siber 52 modul dengan kuis bernilai, 16 tantangan CTF,
+3 simulasi insiden bertekanan waktu, simulator ujian Security+ SY0-801, dan
+antrean pengulangan berjeda (spaced repetition). Seluruhnya static site —
+tanpa build step, tanpa backend, tanpa dependency runtime.
 
 ## Jalankan secara lokal
 
@@ -51,9 +51,19 @@ content/
 | 3 | Defensive security & SOC | 29–42 | 150–220 |
 | 4 | AI & cloud security | 43–52 | 60–90 |
 
-Tiap modul berisi 3–4 pelajaran, kuis bernilai dengan ambang kelulusan, dan
-satu latihan praktik. Jawaban salah masuk ke antrean review dengan interval
-yang melebar (1 hari → ×2.2 → maksimum 60 hari).
+Tiap modul berisi 3–4 pelajaran, kuis bernilai dengan ambang kelulusan 80%,
+dan satu latihan praktik. Jawaban salah masuk ke antrean review dengan
+interval yang melebar (1 hari → ×2.2 → maksimum 60 hari).
+
+Latihan di luar modul:
+
+- **16 tantangan CTF** — kripto, web, forensik, recon. Setiap artefak bisa
+  dipecahkan di browser tanpa tool tambahan. Hint memotong 20% nilai.
+- **3 simulasi insiden** — kredensial dorman, ransomware, dan penyalahgunaan
+  OAuth consent. Jam berjalan sendiri, meter konsekuensi naik, tidak ada undo,
+  dinilai pada lima sumbu termasuk gangguan yang Anda sebabkan sendiri.
+- **Simulator ujian** — bank 80 soal, tiap percobaan mengambil 40 soal sesuai
+  bobot domain blueprint, jadi dua percobaan tidak sama.
 
 ## Progress
 
@@ -65,6 +75,28 @@ Kalau halaman dijalankan di dalam runtime Claude Artifacts, `store.js` juga
 menyinkronkan ke penyimpanan durabel akun. Di luar runtime itu (GitHub Pages,
 server lokal) sinkronisasi tidak aktif dan indikator sidebar menampilkan
 `saved in this browser only`. Tidak ada data yang dikirim ke mana pun.
+
+## Memeriksa isi repo
+
+```bash
+node tools/validate.mjs
+```
+
+Memastikan tiap modul bisa di-import, punya pelajaran berisi, kuis yang
+bentuknya benar per tipe soal (mcq tepat satu jawaban benar, multi dua atau
+lebih, regex `fill` valid), latihan praktik, dan tidak ada id ganda. Juga
+memeriksa konsistensi katalog, format hash flag CTF, referensi domain ujian,
+dan bentuk skenario.
+
+```bash
+python3 -m http.server 8080 &
+node tools/smoke.mjs
+```
+
+Menjalankan situs di browser sungguhan: membuka ke-52 modul, menyelesaikan
+satu kuis, mengirim flag CTF yang diketahui, menjalankan ujian dan ketiga
+simulasi. Keluar dengan kode non-nol pada error console, request gagal, atau
+asersi yang tidak terpenuhi. Butuh Playwright.
 
 ## Menambah atau mengubah materi
 

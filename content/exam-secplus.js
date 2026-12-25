@@ -375,5 +375,363 @@ export const questions = [
       { t: 'To satisfy an auditor with documentation', why: 'A by-product, not the purpose.' }
     ],
     explain: 'BIA produces the dependency map and the RTO and RPO values that everything in continuity planning depends on.'
+  }),
+
+  /* ---------- D1 General Security Concepts (6 more) ---------- */
+  q('e41', 'D1', 'mcq', 'An organisation issues each administrator a separate account for privileged work, distinct from the account they use for email and browsing. Which principle does this implement?', {
+    options: [
+      { t: 'Separation of privilege through distinct administrative identities', correct: true, why: 'Phishing and web-borne compromise land on the day-to-day account, which holds no elevated rights.' },
+      { t: 'Separation of duties', why: 'That splits a single sensitive action between two people, which is a different control.' },
+      { t: 'Defence in depth', why: 'A broader principle; this is a specific application of least privilege.' },
+      { t: 'Non-repudiation', why: 'Concerns proving who performed an action, not limiting what an account can do.' }
+    ],
+    explain: 'Combine it with removing standing privilege so the administrative account holds rights only when elevated.'
+  }),
+  q('e42', 'D1', 'multi', 'Which properties does a digital signature provide? Select all that apply.', {
+    options: [
+      { t: 'Integrity', correct: true, why: 'Any modification invalidates the signature.' },
+      { t: 'Authenticity', correct: true, why: 'Only the private key holder could have produced it.' },
+      { t: 'Non-repudiation', correct: true, why: 'The signer cannot credibly deny having signed.' },
+      { t: 'Confidentiality', why: 'Signing does not conceal the content. The message remains readable.' }
+    ],
+    explain: 'A hash alone gives integrity. Adding a private key gives the other two.'
+  }),
+  q('e43', 'D1', 'mcq', 'A deployment refuses all requests when the authorisation service is unreachable. Which design principle is being followed?', {
+    options: [
+      { t: 'Fail closed', correct: true, why: 'When a control cannot render a decision, the safe default is denial.' },
+      { t: 'Implicit deny', why: 'Related, and that concerns what is not expressly permitted rather than what happens on failure.' },
+      { t: 'Least privilege', why: 'Concerns the scope of granted access, not failure behaviour.' },
+      { t: 'Defence in depth', why: 'Concerns layering independent controls.' }
+    ],
+    explain: 'Treating no answer as no objection is one of the most common access control failures.'
+  }),
+  q('e44', 'D1', 'mcq', 'Which statement about hashing and encryption is correct?', {
+    options: [
+      { t: 'Hashing is one-way and keyless; encryption is reversible with the appropriate key', correct: true, why: 'Hashing provides integrity. Encryption provides confidentiality and is designed to be reversed.' },
+      { t: 'Both are reversible given sufficient computational resources', why: 'A cryptographic hash is not designed to be reversed, and preimage resistance is the property that prevents it.' },
+      { t: 'Hashing uses a key and encryption does not', why: 'The reverse. A keyed hash is an HMAC, which is a distinct construction.' },
+      { t: 'Encryption provides integrity and hashing provides confidentiality', why: 'Both halves are inverted. Encryption alone does not detect tampering.' }
+    ],
+    explain: 'Encryption without integrity is a half-measure, which is why authenticated encryption modes exist.'
+  }),
+  q('e45', 'D1', 'mcq', 'A company deploys bollards outside its data centre entrance. Classify this control.', {
+    options: [
+      { t: 'Physical and preventive', correct: true, why: 'It acts in the physical world and physically stops a vehicle regardless of intent.' },
+      { t: 'Physical and deterrent', why: 'Bollards do more than discourage; they physically prevent the action.' },
+      { t: 'Operational and preventive', why: 'Operational controls are carried out by people as a daily duty.' },
+      { t: 'Technical and compensating', why: 'Not technology-implemented, and nothing indicates it substitutes for an unavailable control.' }
+    ],
+    explain: 'Category and type are separate dimensions applied to the same control.'
+  }),
+  q('e46', 'D1', 'fill', 'Name the principle stating that a subject should receive only the access required to perform its function, and no more.', {
+    accept: ['least\\s*privilege', 'polp', 'principle\\s*of\\s*least\\s*privilege'],
+    answerShown: 'Least privilege',
+    placeholder: 'two words',
+    explain: 'It applies to service accounts and workload identities as much as to people, and is most often neglected there.'
+  }),
+
+  /* ---------- D2 Threats, Vulnerabilities and Attacks (10 more) ---------- */
+  q('e47', 'D2', 'mcq', 'An attacker sends one commonly used password against five thousand accounts, one attempt each. Account lockout is set at five failures. What happens?', {
+    options: [
+      { t: 'No account approaches the lockout threshold, so the control provides no protection', correct: true, why: 'Lockout counts failures per account. Detection requires counting distinct usernames per source across the tenant.' },
+      { t: 'Every account locks after the first failure', why: 'One failure is well below a threshold of five.' },
+      { t: 'The source address is blocked automatically', why: 'Only if a separate source-based control exists, which lockout is not.' },
+      { t: 'The attack fails because the password is too common to be accepted', why: 'Password policy governs what users may set, not what an attacker may try.' }
+    ],
+    explain: 'Password spraying is designed specifically to stay under per-account thresholds.'
+  }),
+  q('e48', 'D2', 'mcq', 'A specialist breaches organisations and sells the resulting access to ransomware affiliates. What is this role called?', {
+    options: [
+      { t: 'Initial access broker', correct: true, why: 'They separate intrusion from monetisation, which is why weeks often pass between breach and deployment.' },
+      { t: 'Ransomware-as-a-service operator', why: 'That role builds and maintains the encryptor and leak site.' },
+      { t: 'Affiliate', why: 'The affiliate performs the deployment using the operator\'s tooling.' },
+      { t: 'Hacktivist', why: 'Motivated by message rather than money.' }
+    ],
+    explain: 'The gap between brokered access and deployment is a detection window most organisations fail to use.'
+  }),
+  q('e49', 'D2', 'mcq', 'An application builds a filesystem path from a user-supplied parameter and returns the file. Which remediation is most reliable?', {
+    options: [
+      { t: 'Accept an identifier and map it to a fixed set of permitted files rather than accepting a path at all', correct: true, why: 'Input that cannot name a location cannot escape the directory. Filtering traversal sequences has a long bypass history.' },
+      { t: 'Strip traversal sequences from the parameter before use', why: 'Encoding variants and normalisation differences defeat this repeatedly.' },
+      { t: 'Run the application as an unprivileged user', why: 'Bounds impact; the traversal still occurs.' },
+      { t: 'Store the files outside the web root', why: 'Good practice that does not prevent a constructed path from reaching them.' }
+    ],
+    explain: 'If a path must be accepted, resolve to a canonical absolute path first and then verify it lies inside the permitted directory.'
+  }),
+  q('e50', 'D2', 'multi', 'Which are characteristics of adversary-in-the-middle phishing? Select all that apply.', {
+    options: [
+      { t: 'It proxies the genuine login page so everything the victim sees is real', correct: true, why: 'There is no visual indicator for the user to detect.' },
+      { t: 'It relays the multi-factor challenge in real time', correct: true, why: 'This is why TOTP and push notification are defeated.' },
+      { t: 'It captures the resulting session cookie rather than only credentials', correct: true, why: 'The session is the objective, because it bypasses the authentication stage entirely.' },
+      { t: 'It succeeds against FIDO2 security keys', why: 'Origin binding means the authenticator will not sign for the proxy domain.' }
+    ],
+    explain: 'Phishing-resistant authentication is the control that defeats this technique rather than mitigating it.'
+  }),
+  q('e51', 'D2', 'mcq', 'A vulnerability has a CVSS base score of 9.8, an EPSS score of 0.0003, and the affected function is unreachable from the application\'s code. How should it be prioritised?', {
+    options: [
+      { t: 'Low, because exploitation likelihood and reachability are both negligible despite the severity score', correct: true, why: 'CVSS base describes a worst-case deployment. Severity, likelihood, exposure and asset value together determine priority.' },
+      { t: 'Critical, because any score above 9.0 requires emergency remediation', why: 'This is the CVSS trap: sorting a backlog by base score alone.' },
+      { t: 'Critical, because EPSS scores are unreliable for new vulnerabilities', why: 'Unreachability alone would justify deprioritising it.' },
+      { t: 'It cannot be prioritised without a penetration test', why: 'Reachability analysis answers this from the codebase.' }
+    ],
+    explain: 'A 6.5 on an internet-facing appliance listed in KEV outranks this comfortably.'
+  }),
+  q('e52', 'D2', 'mcq', 'An internal package name is registered on a public registry with a higher version number, and the build resolves to it. What is this attack?', {
+    options: [
+      { t: 'Dependency confusion', correct: true, why: 'The resolver prefers the highest version across configured sources, and internal names are discoverable from public artefacts.' },
+      { t: 'Typosquatting', why: 'That relies on a developer mistyping a package name.' },
+      { t: 'Maintainer account compromise', why: 'That publishes a malicious version of a genuine package.' },
+      { t: 'Build system compromise', why: 'There the source is clean and the artefact is not.' }
+    ],
+    explain: 'Scope internal names under an organisation namespace and bind them to the private registry only.'
+  }),
+  q('e53', 'D2', 'mcq', 'Which initial access method accounts for the largest share of current intrusions?', {
+    options: [
+      { t: 'Valid credentials obtained through phishing, infostealer malware or purchase', correct: true, why: 'No exploit is involved, which is why identity has become the primary perimeter.' },
+      { t: 'Zero-day exploitation of desktop operating systems', why: 'Real and comparatively rare.' },
+      { t: 'Physical access to corporate premises', why: 'Uncommon as a primary route at scale.' },
+      { t: 'Denial of service as a precursor to intrusion', why: 'Disruptive rather than an access method.' }
+    ],
+    explain: 'Exploitation of internet-facing edge devices and third-party compromise complete the leading set.'
+  }),
+  q('e54', 'D2', 'mcq', 'A user approves a consent prompt from their genuine identity provider, granting a third-party application mailbox read and offline access. What remediation removes the access?', {
+    options: [
+      { t: 'Revoking the application\'s OAuth grant and refresh tokens', correct: true, why: 'No credential was stolen, so password resets and MFA re-enrolment leave the grant intact.' },
+      { t: 'Forcing a password reset for the user', why: 'The refresh token was issued legitimately and survives it.' },
+      { t: 'Re-enrolling the user\'s multi-factor method', why: 'The grant does not depend on MFA registration.' },
+      { t: 'Blocking the sender domain of the originating email', why: 'Prevents recurrence without removing the existing access.' }
+    ],
+    explain: 'Consent phishing requires no credential theft, so credential remediation does not touch it.'
+  }),
+  q('e55', 'D2', 'fill', 'Name the ransomware tactic of exfiltrating data before encrypting it, so that restoring from backup does not end the incident.', {
+    accept: ['double\\s*extortion', 'dual\\s*extortion'],
+    answerShown: 'Double extortion',
+    placeholder: 'two words',
+    explain: 'It became standard once backups defeated encryption-only attacks.'
+  }),
+  q('e56', 'D2', 'mcq', 'An attacker modifies an XML document so that a valid signature covers one element while the service provider reads a different, unsigned element. What is this?', {
+    options: [
+      { t: 'XML signature wrapping', correct: true, why: 'The library verifies a genuine signature over an element the application never consumes.' },
+      { t: 'XML external entity injection', why: 'That abuses entity resolution to read files or reach internal services.' },
+      { t: 'Cross-site request forgery', why: 'Unrelated mechanism.' },
+      { t: 'Session fixation', why: 'Concerns a session identifier planted before authentication.' }
+    ],
+    explain: 'Correct validation requires confirming that the element consumed is the element that was signed.'
+  }),
+
+  /* ---------- D3 Security Architecture (8 more) ---------- */
+  q('e57', 'D3', 'mcq', 'Why must a DMZ be prevented from initiating connections into the internal network?', {
+    options: [
+      { t: 'Otherwise compromising an internet-facing host yields a route to internal systems, which removes the DMZ\'s containment property', correct: true, why: 'The correct pattern is that the internal side pulls, or a broker mediates with a one-way flow.' },
+      { t: 'Because inbound traffic must be inspected before it reaches the DMZ', why: 'Perimeter inspection is a separate control.' },
+      { t: 'Because DMZ hosts cannot terminate TLS connections', why: 'They routinely do.' },
+      { t: 'Because internal systems use private addressing that the DMZ cannot route', why: 'Routing is a configuration choice; the requirement is a security property.' }
+    ],
+    explain: 'A single permitted inbound port is still a route an attacker on the web server inherits.'
+  }),
+  q('e58', 'D3', 'mcq', 'A database is synchronously replicated across three availability zones. Does this satisfy the organisation\'s backup requirement?', {
+    options: [
+      { t: 'No — replication copies the current state, including destructive changes, to every replica', correct: true, why: 'Backup provides a copy of a past state held where current credentials cannot reach it.' },
+      { t: 'Yes, provided the zones are geographically separated', why: 'Geographic separation addresses site failure, not logical destruction.' },
+      { t: 'Yes, because three copies satisfy the 3-2-1 rule', why: 'Three live replicas of one present state are a single copy in three places.' },
+      { t: 'Only if one replica is configured as read-only', why: 'A read-only replica still receives replicated destructive changes.' }
+    ],
+    explain: 'High availability survives component failure. Disaster recovery restores from a past state.'
+  }),
+  q('e59', 'D3', 'multi', 'Which responsibilities remain with the customer under a SaaS model? Select all that apply.', {
+    options: [
+      { t: 'Configuration of the service, including sharing and retention settings', correct: true, why: 'Provider defaults are a starting point; the settings are the customer\'s decision.' },
+      { t: 'Identity and access management for their users', correct: true, why: 'Who has accounts, with what roles and what authentication strength.' },
+      { t: 'The data itself, including classification and retention', correct: true, why: 'The customer decides what goes in and what it is worth.' },
+      { t: 'Patching the underlying application platform', why: 'The provider patches the platform in a SaaS model.' }
+    ],
+    explain: 'Configuration, identity and data never move, which is where most cloud breaches occur.'
+  }),
+  q('e60', 'D3', 'mcq', 'An organisation deploys three web application firewalls from three vendors in series and describes it as defence in depth. What is wrong with the reasoning?', {
+    options: [
+      { t: 'Layers count as depth only when they fail for different reasons, and pattern-matching filters share a failure mode', correct: true, why: 'Controls with a common failure mode are one control with several invoices.' },
+      { t: 'Chaining web application firewalls is technically unsupported', why: 'A deployment detail rather than the conceptual flaw.' },
+      { t: 'Defence in depth requires controls at different network layers specifically', why: 'It requires independence, which may or may not involve different layers.' },
+      { t: 'Nothing — vendor diversity is a recognised depth strategy', why: 'Diversity helps against implementation bugs but not a shared detection approach.' }
+    ],
+    explain: 'Test each layer by asking what makes it fail. Matching answers mean one layer.'
+  }),
+  q('e61', 'D3', 'mcq', 'Which cloud component is most closely analogous to a domain controller in terms of compromise impact?', {
+    options: [
+      { t: 'The control plane API', correct: true, why: 'It is the administrative authority over the estate; an attacker holding it may never touch a workload.' },
+      { t: 'The virtual private cloud network configuration', why: 'Significant and far narrower in reach.' },
+      { t: 'The container registry', why: 'A supply chain concern rather than estate-wide administrative authority.' },
+      { t: 'The managed database service', why: 'Holds data without conferring administrative control.' }
+    ],
+    explain: 'Protect it with phishing-resistant MFA, no standing admin, separate identities and alerting on administrative API calls.'
+  }),
+  q('e62', 'D3', 'mcq', 'What property distinguishes a container from a virtual machine for isolation purposes?', {
+    options: [
+      { t: 'A container shares the host kernel, so a kernel vulnerability reachable from inside can reach the host', correct: true, why: 'A hypervisor boundary means compromising a guest kernel does not yield the host.' },
+      { t: 'Containers have no filesystem isolation', why: 'They have a restricted filesystem view.' },
+      { t: 'Containers cannot restrict network access', why: 'Network namespaces provide it.' },
+      { t: 'Virtual machines cannot be escaped under any circumstances', why: 'Escapes exist; they are far rarer and harder.' }
+    ],
+    explain: 'For running your own code, container isolation is appropriate. For untrusted code it is not.'
+  }),
+  q('e63', 'D3', 'mcq', 'An organisation separates development, staging and production into distinct cloud accounts. What security property does this provide?', {
+    options: [
+      { t: 'A boundary above the policy layer, so an identity in one account cannot reach another regardless of its permissions', correct: true, why: 'It also bounds control plane compromise to a single account and leaves no shared network to misconfigure.' },
+      { t: 'Automatic encryption of all cross-account traffic', why: 'Encryption is configured separately.' },
+      { t: 'Elimination of the need for identity and access management', why: 'IAM remains essential within each account.' },
+      { t: 'Reduced cloud provider costs through isolation', why: 'Costs are generally unaffected or slightly higher.' }
+    ],
+    explain: 'It is segmentation in a form that is both stronger and easier to operate than network segmentation.'
+  }),
+  q('e64', 'D3', 'fill', 'Name the recovery metric that specifies the maximum acceptable data loss, expressed as a period of time.', {
+    accept: ['rpo', 'recovery\\s*point\\s*objective'],
+    answerShown: 'RPO (recovery point objective)',
+    placeholder: 'an acronym or three words',
+    explain: 'RTO specifies how long until service returns; RPO specifies how far back the restored data is.'
+  }),
+
+  /* ---------- D4 Security Operations (11 more) ---------- */
+  q('e65', 'D4', 'mcq', 'A detection rule fires one hundred times daily with a two percent true positive rate. What is the most serious consequence?', {
+    options: [
+      { t: 'Analysts learn to dismiss it unread, and that habit generalises to other alerts', correct: true, why: 'The second-order behavioural effect is worse than the wasted effort.' },
+      { t: 'Increased SIEM licensing costs from alert volume', why: 'Licensing is usually by ingest volume, and cost is not the main harm.' },
+      { t: 'The two daily true positives are investigated more slowly', why: 'A real effect, secondary to the behavioural one.' },
+      { t: 'Nothing, provided the team is adequately staffed', why: 'Staffing pays more people to close it unread.' }
+    ],
+    explain: 'Tune aggressively, suppress known-benign patterns at the rule, and delete rules that have never produced a true positive.'
+  }),
+  q('e66', 'D4', 'mcq', 'An organisation retains security logs for thirty days. Why is this problematic?', {
+    options: [
+      { t: 'Intrusion dwell time frequently exceeds thirty days, so the beginning of an incident is gone when it is detected', correct: true, why: 'Without the earliest activity you cannot bound the incident, which forces worst-case assumptions in notification.' },
+      { t: 'Thirty days is insufficient for anomaly detection baselines', why: 'A secondary consideration.' },
+      { t: 'All compliance frameworks mandate twelve months', why: 'Requirements vary; the operational argument stands independently.' },
+      { t: 'It is not problematic provided alerting is real-time', why: 'Real-time alerting does not reconstruct what happened before.' }
+    ],
+    explain: 'Tiered retention with tested rehydration usually satisfies both budget and investigation requirements.'
+  }),
+  q('e67', 'D4', 'order', 'An account compromise is confirmed. Put the remediation steps in the order that actually ends the attacker\'s access.', {
+    items: [
+      'Revoke all active sessions and refresh tokens',
+      'Reset or disable the credential',
+      'Remove authenticators, application grants and other persistence the attacker added',
+      'Investigate what was done during the period of access'
+    ],
+    explain: 'Resetting the password first leaves the live session running. Authenticators and OAuth grants survive both the revocation and the reset.'
+  }),
+  q('e68', 'D4', 'mcq', 'Which endpoint telemetry field set makes process logging investigatively useful?', {
+    options: [
+      { t: 'Full command line together with the parent process', correct: true, why: 'Without command lines, process events record that something ran and nothing about what it did.' },
+      { t: 'Process name and file hash', why: 'Identifies the binary, and living-off-the-land techniques use legitimate binaries.' },
+      { t: 'Process start and exit timestamps', why: 'Useful for timeline construction, not for establishing behaviour.' },
+      { t: 'CPU and memory consumption per process', why: 'A performance signal rather than a security one.' }
+    ],
+    explain: 'Enabling command-line logging is among the highest-value free configuration changes available.'
+  }),
+  q('e69', 'D4', 'mcq', 'During incident response, which action should precede collecting volatile evidence?', {
+    options: [
+      { t: 'Network isolation of the affected host, which stops harm without destroying evidence', correct: true, why: 'Terminating processes and quarantining files first destroys the memory evidence needed to establish scope.' },
+      { t: 'Terminating the suspicious process', why: 'Irreversible, and it destroys that process\'s memory.' },
+      { t: 'Rebooting the host to clear the infection', why: 'Destroys memory, connections and running process state in one action.' },
+      { t: 'Quarantining the suspicious file', why: 'May remove the artefact before it was collected.' }
+    ],
+    explain: 'Isolate, collect memory, collect the triage package, then terminate and remediate.'
+  }),
+  q('e70', 'D4', 'multi', 'Which network observations survive TLS encryption without decryption? Select all that apply.', {
+    options: [
+      { t: 'Connection volume, direction and duration', correct: true, why: 'Sufficient to establish exfiltration volume and timing.' },
+      { t: 'The DNS query that preceded the connection', correct: true, why: 'It names the destination even when the session does not.' },
+      { t: 'Timing regularity across repeated connections', correct: true, why: 'This is where beaconing detection lives, and it is a property of timing rather than content.' },
+      { t: 'The HTTP request path and query parameters', why: 'Inside the encrypted session.' }
+    ],
+    explain: 'Beaconing detection is computable from flow records alone, needing no decryption, agent or signature.'
+  }),
+  q('e71', 'D4', 'mcq', 'An endpoint agent stops reporting from a host. Why is this among the most consequential alerts to configure?', {
+    options: [
+      { t: 'Every detection on that host stops working while the console shows nothing, which is indistinguishable from a quiet host', correct: true, why: 'Reconciling reporting agents against the asset inventory is the detection, and it requires that inventory to exist.' },
+      { t: 'The agent licence is wasted while it is not running', why: 'A cost consideration, not a security one.' },
+      { t: 'Agent restarts always indicate tampering', why: 'Updates and reboots also cause them; the alert prompts investigation rather than asserting compromise.' },
+      { t: 'The host will fail compliance reporting', why: 'True and far less consequential than the visibility loss.' }
+    ],
+    explain: 'Organisations routinely hold extensive endpoint tooling with no alert for the agent not running.'
+  }),
+  q('e72', 'D4', 'mcq', 'A SOC analyst closes an alert with the reason "false positive". What is inadequate about this?', {
+    options: [
+      { t: 'It cannot be aggregated, so it provides no material for tuning the rule', correct: true, why: 'A rule whose closures are mostly "matched scheduled backup job" should have that job excluded at the rule.' },
+      { t: 'It may be inaccurate, and the alert could be a true positive', why: 'A separate accuracy concern rather than the reason\'s usefulness.' },
+      { t: 'Compliance frameworks require a detailed justification for every closure', why: 'Not the operational reason.' },
+      { t: 'It does not record the time taken to triage', why: 'Timing is captured separately.' }
+    ],
+    explain: 'Aggregated closure reasons per rule are the raw material for tuning, and are the queue\'s most valuable output.'
+  }),
+  q('e73', 'D4', 'mcq', 'Which of these indicator types costs an adversary the most to change when you detect on it?', {
+    options: [
+      { t: 'Tactics, techniques and procedures', correct: true, why: 'Changing how they operate requires retraining and retooling, and the detection remains valid for years.' },
+      { t: 'File hashes', why: 'A single byte change produces a new hash.' },
+      { t: 'IP addresses', why: 'Cheap to rotate and often rented by the hour.' },
+      { t: 'Domain names', why: 'Annoying in volume and far below behaviour in cost.' }
+    ],
+    explain: 'This is the Pyramid of Pain, and it is the argument for behavioural detection over indicator feeds.'
+  }),
+  q('e74', 'D4', 'mcq', 'An organisation\'s backups are stored on a server reachable with domain administrator credentials. Why is this a critical finding in the context of ransomware?', {
+    options: [
+      { t: 'Ransomware operators hold those credentials before deploying and destroy backups first, removing the alternative to paying', correct: true, why: 'Backups require separate authentication and immutability, not merely a separate network segment.' },
+      { t: 'Domain credentials expire too frequently for reliable backup jobs', why: 'An operational concern unrelated to the risk.' },
+      { t: 'Backup traffic would not be encrypted in transit', why: 'A separate consideration.' },
+      { t: 'It prevents the backup server from being patched', why: 'Unrelated.' }
+    ],
+    explain: 'Immutable, separately authenticated, restore-tested backups determine whether an incident is a bad week or an existential event.'
+  }),
+  q('e75', 'D4', 'fill', 'Name the condition where a system\'s running configuration gradually diverges from its hardened baseline.', {
+    accept: ['config(uration)?\\s*drift', 'drift'],
+    answerShown: 'Configuration drift',
+    placeholder: 'two words',
+    explain: 'Configuration as code and continuous compliance scanning address it; immutable infrastructure removes the category.'
+  }),
+
+  /* ---------- D5 Security Program Management and Oversight (5 more) ---------- */
+  q('e76', 'D5', 'mcq', 'An asset valued at 400,000 would lose 50% of its value in an incident expected once every five years. What is the annualised loss expectancy?', {
+    options: [
+      { t: '40,000', correct: true, why: 'SLE = 400,000 x 0.5 = 200,000. ARO = 0.2. ALE = 200,000 x 0.2 = 40,000.' },
+      { t: '200,000', why: 'That is the single loss expectancy, before annualising by frequency.' },
+      { t: '80,000', why: 'This applies an ARO of 0.4 rather than 0.2.' },
+      { t: '1,000,000', why: 'This multiplies by five rather than by one fifth.' }
+    ],
+    explain: 'The arithmetic is trivial; the annualised rate of occurrence is the estimate that dominates the result.'
+  }),
+  q('e77', 'D5', 'mcq', 'A vendor states that it holds ISO/IEC 27001 certification. What should be examined first?', {
+    options: [
+      { t: 'The scope statement on the certificate and the Statement of Applicability', correct: true, why: 'Scope is routinely narrower than assumed, and the Statement of Applicability records which controls were excluded and why.' },
+      { t: 'The certificate\'s expiry date', why: 'Worth checking and far less informative.' },
+      { t: 'The number of Annex A controls implemented', why: 'A count without exclusions and justifications says little.' },
+      { t: 'The certification body\'s accreditation', why: 'Relevant and it does not tell you what was certified.' }
+    ],
+    explain: 'A certification claim without a scope is a marketing statement.'
+  }),
+  q('e78', 'D5', 'mcq', 'Under GDPR, when does the seventy-two hour breach notification period begin?', {
+    options: [
+      { t: 'When the organisation becomes aware of the breach', correct: true, why: 'Partial notification with follow-up detail is expected; waiting for investigative certainty is the common cause of missed deadlines.' },
+      { t: 'When a forensic investigation confirms the scope', why: 'Confirmation is not the trigger.' },
+      { t: 'When affected data subjects are first notified', why: 'That is a separate obligation with a different trigger.' },
+      { t: 'When the supervisory authority makes contact', why: 'The duty to notify is proactive.' }
+    ],
+    explain: 'Indonesia\'s PDP Law specifies 3x24 hours and requires notifying the data subject as well as the authority.'
+  }),
+  q('e79', 'D5', 'mcq', 'A finding is recorded as "risk accepted" with no further detail. What is missing?', {
+    options: [
+      { t: 'Who accepted it, on what date, with what justification, and when it will be reviewed', correct: true, why: 'Without those four, there is no accountable decision — the finding is unassigned rather than accepted.' },
+      { t: 'A CVSS score for the finding', why: 'Useful context; it does not create accountability.' },
+      { t: 'A compensating control, which acceptance always requires', why: 'Acceptance means proceeding without further control; adding one makes it mitigation.' },
+      { t: 'Nothing — acceptance is a complete response in itself', why: 'As a decision it is legitimate; as an undated, unowned record it is indistinguishable from being ignored.' }
+    ],
+    explain: 'Acceptance is the response most often abused, because it is what "ignored" is called in writing.'
+  }),
+  q('e80', 'D5', 'multi', 'Which sources provide genuine information when assessing a supplier\'s security posture? Select all that apply.', {
+    options: [
+      { t: 'The exceptions section of a SOC 2 Type II report', correct: true, why: 'Every report has exceptions; what they were and how they were handled is the signal.' },
+      { t: 'Contract terms covering breach notification, subprocessors and data deletion', correct: true, why: 'The questionnaire is advisory; the contract is the only part that binds.' },
+      { t: 'Published post-incident write-ups the supplier has produced about itself', correct: true, why: 'Rare, and the best available signal of how an organisation behaves under pressure.' },
+      { t: 'A completed vendor security questionnaire', why: 'Usually answered by a sales engineer and rarely verified. It produces documentation rather than information.' }
+    ],
+    explain: 'Grade diligence by the access and data the supplier holds, not by contract value.'
   })
 ];
