@@ -78,25 +78,52 @@ server lokal) sinkronisasi tidak aktif dan indikator sidebar menampilkan
 
 ## Memeriksa isi repo
 
+Sekali jalan, keduanya:
+
 ```bash
-node tools/validate.mjs
+npm ci && npm run check
+```
+
+`npm run check` menjalankan validator lalu menyalakan server di porta bebas,
+menjalankan smoke test terhadapnya, dan mematikannya lagi. Ini juga yang
+dijalankan CI, jadi hasil lokal dan hasil CI identik.
+
+Terpisah, kalau perlu:
+
+```bash
+npm run validate
 ```
 
 Memastikan tiap modul bisa di-import, punya pelajaran berisi, kuis yang
 bentuknya benar per tipe soal (mcq tepat satu jawaban benar, multi dua atau
 lebih, regex `fill` valid), latihan praktik, dan tidak ada id ganda. Juga
 memeriksa konsistensi katalog, format hash flag CTF, referensi domain ujian,
-dan bentuk skenario.
+dan bentuk skenario. Cepat, tanpa browser.
 
 ```bash
-python3 -m http.server 8080 &
-node tools/smoke.mjs
+npm run serve        # di terminal lain
+npm run smoke
 ```
 
-Menjalankan situs di browser sungguhan: membuka ke-52 modul, menyelesaikan
-satu kuis, mengirim flag CTF yang diketahui, menjalankan ujian dan ketiga
-simulasi. Keluar dengan kode non-nol pada error console, request gagal, atau
-asersi yang tidak terpenuhi. Butuh Playwright.
+Menjalankan situs di Chromium sungguhan: membuka ke-52 modul, menyelesaikan
+satu kuis sampai dinilai, mengirim flag CTF yang diketahui, menjalankan ujian
+dan ketiga simulasi. Keluar dengan kode non-nol pada error console, request
+gagal, atau asersi yang tidak terpenuhi. Setel `BASE_URL` untuk mengarahkannya
+ke tempat lain.
+
+Keduanya sudah terbukti menolak kerusakan nyata, bukan sekadar lulus:
+validator menangkap token nyasar di modul 33 dan opsi salah-kunci di modul 49,
+smoke test menangkap ujian yang tidak memotong bank soal dan panel simulasi
+yang tidak dibersihkan saat navigasi.
+
+## CI
+
+`.github/workflows/check.yml` menjalankan keduanya pada tiap pull request dan
+tiap push ke `main`. `.github/workflows/pages.yml` memanggil workflow yang sama
+sebagai gerbang sebelum men-deploy, jadi yang gagal tidak pernah terbit.
+
+Satu-satunya dependency di repo ini adalah Playwright, dan itu `devDependency` —
+situsnya sendiri tetap tanpa dependency runtime dan tanpa build step.
 
 ## Menambah atau mengubah materi
 

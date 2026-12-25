@@ -2,10 +2,11 @@
 // End-to-end smoke test. Serve the site first (python3 -m http.server 8080),
 // then: node tools/smoke.mjs
 // Exits non-zero on any console error, failed request or failed assertion.
+// Set BASE_URL to point it elsewhere; `npm run check` starts a server for you.
 import pw from 'playwright';
 const { chromium } = pw;
 
-const BASE = 'http://localhost:8080';
+const BASE = process.env.BASE_URL || 'http://localhost:8080';
 const errors = [];
 const results = [];
 function note(s) { results.push(s); console.log(s); }
@@ -186,10 +187,11 @@ await page.click('#btn-theme');
 const theme = await page.getAttribute('html', 'data-theme');
 note('theme toggled to: ' + theme);
 
-await page.screenshot({ path: 'dashboard.png', fullPage: false });
+const shotDir = process.env.SHOT_DIR || '.';
+await page.screenshot({ path: shotDir + '/dashboard.png', fullPage: false });
 await page.goto(`${BASE}/#/module/m18`, { waitUntil: 'load' });
 await page.waitForTimeout(300);
-await page.screenshot({ path: 'module.png', fullPage: false });
+await page.screenshot({ path: shotDir + '/module.png', fullPage: false });
 
 await browser.close();
 

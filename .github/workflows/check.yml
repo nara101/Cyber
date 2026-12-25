@@ -1,0 +1,67 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:          # so the Pages workflow can gate its deploy on this
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Validate content and smoke test the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Browsers are pinned to the Playwright version in package-lock.json,
+      # so the cache key only needs to change when that does.
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Fast, no browser: catches malformed modules, bad quiz shapes, broken
+      # regexes, duplicate ids and catalogue drift. Runs first so a content
+      # mistake fails in seconds rather than after a browser boots.
+      - name: Validate content
+        run: npm run validate
+
+      # Boots the site in Chromium, opens all 52 modules, completes a quiz,
+      # submits known CTF flags, runs an exam and all three simulations.
+      # Fails on any console error or failed request.
+      - name: Smoke test the site
+        run: node tools/ci-check.mjs
+        env:
+          SHOT_DIR: ${{ runner.temp }}
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: ${{ runner.temp }}/*.png
+          if-no-files-found: ignore
+          retention-days: 7
