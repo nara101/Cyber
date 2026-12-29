@@ -118,9 +118,15 @@ yang tidak dibersihkan saat navigasi.
 
 ## CI
 
-`.github/workflows/check.yml` menjalankan keduanya pada tiap pull request dan
-tiap push ke `main`. `.github/workflows/pages.yml` memanggil workflow yang sama
-sebagai gerbang sebelum men-deploy, jadi yang gagal tidak pernah terbit.
+`.github/workflows/check.yml` menjalankan keduanya pada tiap pull request.
+Pada push ke `main`, `.github/workflows/pages.yml` memanggil workflow yang sama
+sebagai gerbang dan baru men-deploy kalau lulus — jadi `main` tetap terperiksa
+dan yang gagal tidak pernah terbit.
+
+Sengaja hanya ada satu pemicu per ref: kalau `check.yml` juga dipicu langsung
+oleh push ke `main`, dua run berjalan pada ref yang sama, saling membatalkan
+lewat concurrency group, dan menyisakan run merah di tiap push yang sebenarnya
+bukan kegagalan.
 
 Satu-satunya dependency di repo ini adalah Playwright, dan itu `devDependency` —
 situsnya sendiri tetap tanpa dependency runtime dan tanpa build step.
