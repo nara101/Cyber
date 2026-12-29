@@ -3,3 +3,6 @@ node_modules/
 *.log
 dist/
 .cache/
+
+# smoke test artefacts
+*.png
