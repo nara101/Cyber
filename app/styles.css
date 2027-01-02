@@ -216,6 +216,28 @@ li{margin-bottom:.4em}
 .artifact-box .ab-head{background:var(--surface-2);padding:7px 13px;font-family:var(--mono);font-size:.76rem;color:var(--muted);border-bottom:1px solid var(--border)}
 .artifact-box pre{border:0;border-radius:0;margin:0;background:var(--surface)}
 
+/* ---- puzzle hunts ---- */
+.gates{display:flex;flex-direction:column;gap:10px;margin:1.5rem 0}
+.gate{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.gate.solved{border-color:var(--accent-dim)}
+.gate.locked{opacity:.58}
+.gate-head{display:flex;align-items:center;gap:13px;width:100%;background:none;border:0;color:var(--text);font:inherit;text-align:left;padding:13px 16px;cursor:pointer}
+.gate-head:hover:not(:disabled){background:var(--surface-2)}
+.gate-head:disabled{cursor:not-allowed}
+.gate-n{flex:none;width:26px;height:26px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font-size:.78rem;color:var(--muted)}
+.gate.solved .gate-n{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.gate-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.gate-t>span:first-child{font-weight:600}
+.gate-caret{color:var(--faint);flex:none}
+.gate-body{padding:2px 16px 18px;border-top:1px solid var(--border)}
+.gate-body>:first-child{margin-top:1rem}
+.gate-sub{margin:1.4rem 0 .6rem;font-size:.95rem}
+.gate-ask{margin-top:1.4rem;padding-top:1.2rem;border-top:1px dashed var(--border)}
+.gate-ask .flag-row{margin-top:0}
+.gate-ask .tiny{margin-top:.5rem}
+.card.complete{border-color:var(--good)}
+.card.complete h2{margin-top:0}
+
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--accent);color:var(--text);padding:11px 20px;border-radius:99px;font-size:.88rem;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 

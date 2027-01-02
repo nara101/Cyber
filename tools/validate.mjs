@@ -171,6 +171,58 @@ try {
   fail('content/scenarios.js', `does not load: ${e.message}`);
 }
 
+// Puzzle hunts
+try {
+  const { puzzles, puzzleById } = await import('../content/puzzles.js');
+  const where = 'content/puzzles.js';
+  const ids = new Set();
+  if (!Array.isArray(puzzles) || !puzzles.length) fail(where, 'no puzzles exported');
+  puzzles.forEach(p => {
+    ['id', 'title', 'kind', 'difficulty', 'blurb', 'caseRef', 'brief', 'debrief'].forEach(k => {
+      if (!p[k]) fail(where, `${p.id || '?'} has no ${k}`);
+    });
+    if (ids.has(p.id)) fail(where, `duplicate puzzle id "${p.id}"`);
+    ids.add(p.id);
+    if (typeof p.estMinutes !== 'number' || p.estMinutes <= 0) fail(where, `${p.id} has no positive estMinutes`);
+    if (puzzleById(p.id) !== p) fail(where, `puzzleById("${p.id}") does not return that puzzle`);
+    if (!Array.isArray(p.stages) || p.stages.length < 2) return fail(where, `${p.id} needs at least two stages`);
+
+    const sIds = new Set();
+    p.stages.forEach(st => {
+      const at = `${where} ${p.id}/${st.id || '?'}`;
+      if (!st.id) return fail(at, 'stage has no id');
+      if (sIds.has(st.id)) fail(at, 'duplicate stage id');
+      sIds.add(st.id);
+      ['title', 'brief', 'prompt', 'explain'].forEach(k => { if (!st[k]) fail(at, `no ${k}`); });
+      if (typeof st.points !== 'number' || st.points <= 0) fail(at, 'no positive points value');
+      if (!Array.isArray(st.answerHashes) || !st.answerHashes.length) fail(at, 'no answerHashes');
+      (st.answerHashes || []).forEach(hsh => {
+        if (!/^[0-9a-f]{64}$/.test(hsh)) fail(at, `answerHash "${hsh}" is not a sha256 hex digest`);
+      });
+      if (new Set(st.answerHashes || []).size !== (st.answerHashes || []).length) fail(at, 'duplicate answerHashes');
+      if (!Array.isArray(st.artifacts) || !st.artifacts.length) warn(at, 'no artifacts');
+      (st.artifacts || []).forEach((a, i) => {
+        if (!a.name) fail(at, `artifact ${i} has no name`);
+        if (!a.body) fail(at, `artifact ${i} has no body`);
+      });
+      if (!Array.isArray(st.hints) || !st.hints.length) warn(at, 'no hints');
+      (st.hints || []).forEach((hnt, i) => {
+        if (typeof hnt.cost !== 'number' || hnt.cost <= 0) fail(at, `hint ${i} has no positive cost`);
+        if (!hnt.text) fail(at, `hint ${i} has no text`);
+      });
+      // A gate whose hints cost more than the gate is worth is a content bug,
+      // not a scoring one: the floor in the store would hide it silently.
+      const hintTotal = (st.hints || []).reduce((a2, x) => a2 + x.cost, 0);
+      if (hintTotal >= st.points) warn(at, `hints cost ${hintTotal} of ${st.points} points`);
+      // The answer must not be sitting in the plaintext of the same stage.
+      const hay = [st.brief, st.prompt, ...(st.artifacts || []).map(a => a.name + ' ' + a.body)].join(' ');
+      if (/answerHash/i.test(hay)) fail(at, 'stage text mentions answerHash');
+    });
+  });
+} catch (e) {
+  fail('content/puzzles.js', `does not load: ${e.message}`);
+}
+
 console.log(`Checked ${checked} module file${checked === 1 ? '' : 's'}.`);
 if (warnings.length) {
   console.log(`\n${warnings.length} warning${warnings.length === 1 ? '' : 's'}:`);
