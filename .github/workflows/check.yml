@@ -2,14 +2,20 @@ name: Checks
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
   workflow_call:          # so the Pages workflow can gate its deploy on this
+
+# There is deliberately no `push: branches: [main]` trigger. The Pages
+# workflow already runs on every push to main and calls this one as its gate,
+# so adding a push trigger here would start a second run on the same ref. The
+# two share the concurrency group below, one cancels the other, and main ends
+# up with a cancelled run on every push that looks like a failure.
 
 permissions:
   contents: read
 
+# Keyed on the ref so a new push to a pull request supersedes the run still
+# going for its previous head.
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true

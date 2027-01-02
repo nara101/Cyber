@@ -127,6 +127,74 @@ for (const [cid, flag] of [['c09','FLAG{jwt_payload_is_not_encrypted}'], ['c12',
   if (!/Correct/.test(m)) errors.push(`${cid} known flag rejected`);
 }
 
+// ---- puzzle hunts ----
+await page.goto(`${BASE}/#/puzzle`, { waitUntil: 'load' });
+await page.waitForSelector('.card', { timeout: 5000 });
+const huntTitles = await page.$$eval('#view .card h3', els => els.map(e => e.textContent));
+note('puzzle hunts listed: ' + huntTitles.length + ' -> ' + huntTitles.join(' | '));
+if (huntTitles.length < 3) errors.push(`expected 3 puzzle hunts, got ${huntTitles.length}`);
+
+// Solve p03 end to end with the known answers. This is the only check that
+// proves the gates actually unlock in sequence and that the engine's answer
+// normalisation matches the stored hashes.
+const p03Answers = [
+  'cdn-telemetry-sync.example',
+  'meridian',
+  'ARBOUR',
+  'Raven',
+  'flag{arbour_meridian_raven}'   // deliberately wrong case: normalisation must accept it
+];
+await page.goto(`${BASE}/#/puzzle/p03`, { waitUntil: 'load' });
+await page.waitForSelector('.gate', { timeout: 5000 });
+const gateCount = await page.$$eval('.gate', els => els.length);
+note('p03 gates rendered: ' + gateCount);
+if (gateCount !== 5) errors.push(`p03 should render 5 gates, rendered ${gateCount}`);
+const lockedGates = await page.$$eval('.gate.locked', els => els.length);
+note('p03 gates locked at start: ' + lockedGates);
+if (lockedGates !== 4) errors.push(`p03 should start with 4 locked gates, has ${lockedGates}`);
+
+const openUnsolved = '.gate:not(.solved):not(.locked) .gate-body';
+for (let i = 0; i < p03Answers.length; i++) {
+  await page.waitForSelector(`${openUnsolved} .flag-in`, { timeout: 5000 });
+  await page.fill(`${openUnsolved} .flag-in`, p03Answers[i]);
+  await page.click(`${openUnsolved} .flag-row .btn`);
+  await page.waitForTimeout(450);
+  const solvedNow = await page.$$eval('.gate.solved', els => els.length);
+  if (solvedNow !== i + 1) {
+    errors.push(`p03 gate ${i + 1}: known answer "${p03Answers[i]}" rejected (solved=${solvedNow})`);
+    break;
+  }
+}
+const p03Solved = await page.$$eval('.gate.solved', els => els.length);
+note('p03 gates solved: ' + p03Solved + '/5');
+const completePanel = await page.$('.card.complete');
+note('p03 completion panel: ' + !!completePanel);
+if (!completePanel) errors.push('p03 solved every gate but showed no completion panel');
+
+// A wrong answer must be rejected, and a hint must cost points.
+await page.goto(`${BASE}/#/puzzle/p01`, { waitUntil: 'load' });
+await page.waitForSelector(`${openUnsolved} .flag-in`, { timeout: 5000 });
+await page.fill(`${openUnsolved} .flag-in`, 'definitely not the keyword');
+await page.click(`${openUnsolved} .flag-row .btn`);
+await page.waitForTimeout(350);
+const rejectMsg = (await page.textContent(`${openUnsolved} .flag-msg`)) || '';
+note('p01 wrong answer: ' + rejectMsg.slice(0, 40));
+if (!/Not that/.test(rejectMsg)) errors.push('p01 accepted or ignored a wrong answer');
+await page.click(`${openUnsolved} .hint .btn`);
+await page.waitForTimeout(350);
+await page.fill(`${openUnsolved} .flag-in`, 'onyx');
+await page.click(`${openUnsolved} .flag-row .btn`);
+await page.waitForTimeout(450);
+// The solved gate keeps its explanation open, and the gate it unlocked opens too.
+const openAfterSolve = await page.$$eval('.gate-body', els => els.length);
+note('p01 panels open after solving gate 1: ' + openAfterSolve);
+if (openAfterSolve !== 2) errors.push(`expected the solved gate and the next one to be open, got ${openAfterSolve} open panels`);
+const firstGatePts = await page.$$eval('.gate.solved .gate-t span:nth-child(2)', els => els.map(e => e.textContent));
+note('p01 gate 1 after one hint: ' + firstGatePts.join(','));
+if (!/solved · 95 pts/.test(firstGatePts.join(','))) {
+  errors.push('p01 gate 1 should be worth 95 points after one 25-point hint, got: ' + firstGatePts.join(','));
+}
+
 // ---- exam ----
 await page.goto(`${BASE}/#/exam`, { waitUntil: 'load' });
 await page.waitForSelector('table', { timeout: 5000 });

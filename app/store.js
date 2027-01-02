@@ -13,6 +13,7 @@ const EMPTY = () => ({
   ctf: {},         // id -> {solved, hintsUsed:[], points, solvedAt}
   exams: {},       // id -> [{score, scaled, passed, at, byDomain}]
   scenarios: {},   // id -> [{at, axes, grade, totals}]
+  puzzles: {},     // id -> {stages: {sid -> {solved, hintsUsed:[], points, at}}, done, doneAt}
   srs: {},         // questionId -> {due, interval, lapses}
   settings: { theme: 'dark' }
 });
@@ -168,6 +169,44 @@ export function solveCtf(id, basePoints) {
     const pts = Math.max(Math.round(basePoints * (1 - penalty)), Math.round(basePoints * 0.3));
     c.solved = true; c.points = pts; c.solvedAt = Date.now();
     s.xp += pts;
+  });
+}
+
+/* ---- puzzle hunts ---- */
+
+export function puzzleState(id) {
+  const p = state.puzzles[id];
+  /* Always hand back a fully-formed shape: the engine reads state.stages[sid]
+     for every gate on every paint, including gates nobody has opened yet. */
+  return { stages: (p && p.stages) || {}, done: !!(p && p.done), doneAt: p && p.doneAt };
+}
+
+export function usePuzzleHint(puzzleId, stageId, idx, cost) {
+  mutate(s => {
+    const p = s.puzzles[puzzleId] || (s.puzzles[puzzleId] = { stages: {}, done: false });
+    const st = p.stages[stageId] || (p.stages[stageId] = { solved: false, hintsUsed: [], points: 0 });
+    if (st.hintsUsed.includes(idx)) return;
+    st.hintsUsed.push(idx);
+    /* Charge what the button said it would charge. The CTF store derives a
+       penalty from the hint count instead, which only agrees with the printed
+       cost as long as every hint happens to be worth exactly 20%. */
+    st.hintCost = (st.hintCost || 0) + (Number(cost) || 0);
+  });
+}
+
+/* Floored at 30% of the gate's value: a gate reached with every hint revealed
+   is still worth something, because reading the explanation and following it
+   through is not nothing. */
+export function solvePuzzleStage(puzzleId, stageId, basePoints, stageCount) {
+  mutate(s => {
+    const p = s.puzzles[puzzleId] || (s.puzzles[puzzleId] = { stages: {}, done: false });
+    const st = p.stages[stageId] || (p.stages[stageId] = { solved: false, hintsUsed: [], points: 0 });
+    if (st.solved) return;
+    const pts = Math.max(basePoints - (st.hintCost || 0), Math.round(basePoints * 0.3));
+    st.solved = true; st.points = pts; st.at = Date.now();
+    s.xp += pts;
+    const solved = Object.values(p.stages).filter(x => x.solved).length;
+    if (stageCount && solved >= stageCount && !p.done) { p.done = true; p.doneAt = Date.now(); s.xp += 100; }
   });
 }
 

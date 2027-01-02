@@ -2,6 +2,7 @@ import { h, clear, toast, pct, sha256hex, mmss, shuffle } from './util.js';
 import * as store from './store.js';
 import { createQuestion, gradeOne } from './quiz.js';
 import { runScenario } from './scenario.js';
+import { renderPuzzle } from './puzzle.js';
 import { phases, modules, loaders, moduleById } from '../content/catalog.js';
 
 const view = document.getElementById('view');
@@ -10,12 +11,13 @@ const navLinks = document.getElementById('nav-links');
 const nav = document.getElementById('nav');
 const overlay = document.getElementById('overlay');
 
-let ctfData = null, examData = null, simData = null;
+let ctfData = null, examData = null, simData = null, puzzleData = null;
 const moduleCache = {};
 
 async function loadCtf() { if (!ctfData) ctfData = await import('../content/ctf.js'); return ctfData; }
 async function loadExam() { if (!examData) examData = await import('../content/exam-secplus.js'); return examData; }
 async function loadSims() { if (!simData) simData = await import('../content/scenarios.js'); return simData; }
+async function loadPuzzles() { if (!puzzleData) puzzleData = await import('../content/puzzles.js'); return puzzleData; }
 async function loadModule(id) {
   if (!moduleCache[id]) {
     if (!loaders[id]) return null;
@@ -64,7 +66,7 @@ function renderNav() {
 
   const extra = h('div', { class: 'nav-group' });
   extra.append(h('div', { class: 'nav-group-head', style: 'cursor:default', text: 'Practice' }));
-  [['#/ctf', 'CTF challenges'], ['#/sim', 'Incident simulations'], ['#/exam', 'Exam simulators'], ['#/review', 'Review queue']]
+  [['#/ctf', 'CTF challenges'], ['#/puzzle', 'Puzzle hunts'], ['#/sim', 'Incident simulations'], ['#/exam', 'Exam simulators'], ['#/review', 'Review queue']]
     .forEach(([route, label]) => {
       const b = h('button', { class: 'nav-item', onclick: () => go(route) }, h('span', { class: 'num', text: '›' }), h('span', { text: label }));
       b.dataset.route = route;
@@ -114,7 +116,7 @@ async function viewDashboard() {
 
   clear(view);
   view.append(h('h1', { text: 'Cyber Range' }));
-  view.append(h('p', { class: 'muted', text: 'Fifty-two modules across four phases: fundamentals, offensive security, defensive security and SOC, then AI and cloud. Every module carries lessons, a graded quiz and a hands-on exercise. Capture-the-flag challenges, incident simulations and a Security+ SY0-801 practice exam sit alongside.' }));
+  view.append(h('p', { class: 'muted', text: 'Fifty-two modules across four phases: fundamentals, offensive security, defensive security and SOC, then AI and cloud. Every module carries lessons, a graded quiz and a hands-on exercise. Capture-the-flag challenges, multi-stage puzzle hunts, incident simulations and a Security+ SY0-801 practice exam sit alongside.' }));
 
   view.append(h('div', { class: 'grid c3', style: 'margin:1.5rem 0' },
     h('div', { class: 'card tight' }, h('div', { class: 'stat', text: String(s.xp) }), h('div', { class: 'stat-l', text: 'total XP' })),
@@ -142,6 +144,7 @@ async function viewDashboard() {
   view.append(h('div', { class: 'grid c2' },
     tile('Incident simulations', 'Three scenarios with a running clock, a rising consequence meter and no undo.', '#/sim'),
     tile('CTF challenges', 'Sixteen challenges across crypto, web, forensics and recon, solvable in the browser. Hints cost points.', '#/ctf'),
+    tile('Puzzle hunts', 'Three layered hunts after Cicada 3301, the Zodiac Z340 and real covert channels. Five gates each, no clock.', '#/puzzle'),
     tile('Exam simulators', 'Security+ SY0-801 practice under exam conditions, drawn from an 80-question bank and scored by domain.', '#/exam'),
     tile('Review queue', 'Spaced repetition over every question you have missed.', '#/review')
   ));
@@ -591,6 +594,86 @@ async function viewExamRun(mode) {
   paintQ();
 }
 
+/* ---------------- puzzle hunts ---------------- */
+
+async function viewPuzzleList() {
+  setCrumbs('Puzzle hunts');
+  const { puzzles } = await loadPuzzles();
+  clear(view);
+  view.append(h('h1', { text: 'Puzzle hunts' }));
+  view.append(h('p', { class: 'muted', text: 'Layered puzzles in the tradition of Cicada 3301: each gate hands you the key to the next, and you cannot see how deep it goes until you are in it. No clock, no consequence meter — the only pressure here is that nothing tells you which technique a gate wants. Each hint costs the points printed on its button, and a gate never drops below 30% of its value.' }));
+
+  puzzles.forEach(p => {
+    const st = store.puzzleState(p.id);
+    const solved = p.stages.filter(s => (st.stages[s.id] || {}).solved).length;
+    const earned = p.stages.reduce((a, s) => a + ((st.stages[s.id] || {}).points || 0), 0);
+    const total = p.stages.reduce((a, s) => a + s.points, 0);
+    view.append(h('div', { class: 'card' },
+      h('h3', { text: p.title }),
+      h('div', { class: 'pills' },
+        h('span', { class: 'pill', text: p.kind }),
+        h('span', { class: 'pill', text: p.difficulty }),
+        h('span', { class: 'pill', text: `~${p.estMinutes} min` }),
+        h('span', { class: 'pill ' + (st.done ? 'good' : 'accent'), text: `${solved}/${p.stages.length} gates` }),
+        earned ? h('span', { class: 'pill', text: `${earned}/${total} pts` }) : null
+      ),
+      h('p', { text: p.blurb }),
+      h('p', { class: 'muted small', text: p.caseRef }),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn', text: st.done ? 'Review it' : (solved ? 'Continue' : 'Begin'), onclick: () => go(`#/puzzle/${p.id}`) })
+      )
+    ));
+  });
+
+  view.append(h('div', { class: 'callout' },
+    h('h4', { text: 'How these differ from the CTF challenges' }),
+    h('p', { class: 'small', text: 'A CTF challenge is one artefact and one flag: you know what you are looking at. A hunt hides its own depth. Every gate here is a different technique from the gate before it, and the last gate of each hunt is not a cipher at all — it asks what the evidence actually supports, which is the part that decides whether the rest of the work was worth anything.' })
+  ));
+}
+
+async function viewPuzzle(pid) {
+  const { puzzleById } = await loadPuzzles();
+  const p = puzzleById(pid);
+  if (!p) return viewPuzzleList();
+  setCrumbs('Puzzle hunts', p.title);
+  clear(view);
+
+  const host = h('div');
+  view.append(host);
+
+  /* Which gates are expanded is view state, not progress, so it lives here and
+     is thrown away on navigation. It opens on the first unsolved gate; after a
+     solve the solved gate stays open — its explanation is the point of having
+     solved it — and the gate it just unlocked opens beside it. */
+  const firstUnsolved = () => {
+    const st = store.puzzleState(p.id);
+    const s2 = p.stages.find(x => !(st.stages[x.id] || {}).solved);
+    return s2 ? s2.id : p.stages[p.stages.length - 1].id;
+  };
+  const openIds = new Set([firstUnsolved()]);
+
+  function paint() {
+    renderPuzzle(p, host, {
+      state: store.puzzleState(p.id),
+      openIds,
+      onSolved: (sid, pts) => {
+        const wasDone = store.puzzleState(p.id).done;
+        store.solvePuzzleStage(p.id, sid, pts, p.stages.length);
+        renderProgress();
+        const st = store.puzzleState(p.id);
+        toast(st.done && !wasDone ? 'Hunt complete' : `Gate solved · +${(st.stages[sid] || {}).points} points`);
+        openIds.add(sid);
+        const i = p.stages.findIndex(x => x.id === sid);
+        if (p.stages[i + 1]) openIds.add(p.stages[i + 1].id);
+        paint();
+      },
+      onHint: (sid, i, cost) => { store.usePuzzleHint(p.id, sid, i, cost); openIds.add(sid); paint(); },
+      onBack: () => go('#/puzzle')
+    });
+  }
+  paint();
+}
+
 /* ---------------- simulations ---------------- */
 
 async function viewSimList() {
@@ -708,6 +791,7 @@ function route() {
     case 'module': return viewModule(parts[1], parts[2]);
     case 'ctf': return parts[1] ? viewChallenge(parts[1]) : viewCtfList();
     case 'exam': return parts[1] === 'run' ? viewExamRun(parts[2]) : viewExamList();
+    case 'puzzle': return parts[1] ? viewPuzzle(parts[1]) : viewPuzzleList();
     case 'sim': return viewSimList();
     case 'review': return viewReview();
     default: return viewDashboard();
